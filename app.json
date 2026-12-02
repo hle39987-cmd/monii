@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "DeployWatch",
+    "slug": "deploywatch",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.deploywatch.app",
+      "permissions": ["USE_BIOMETRIC", "USE_FINGERPRINT", "VIBRATE"]
+    },
+    "plugins": ["expo-secure-store", "expo-local-authentication"]
+  }
+}
