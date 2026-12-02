@@ -10,10 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Move api file
-        run: |
-          mkdir -p src
-          mv api.js src/api.js
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -21,6 +17,55 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Patch project
+        run: |
+          mkdir -p src
+          mv api.js src/api.js
+          mv App.js MainApp.js
+          cat > App.js <<'EOF'
+          import React from 'react';
+          import { ScrollView, Text, View } from 'react-native';
+
+          function ErrorScreen({ msg }) {
+            return (
+              <View style={{ flex: 1, backgroundColor: '#200', paddingTop: 48 }}>
+                <ScrollView contentContainerStyle={{ padding: 16 }}>
+                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>Loi khoi dong DeployWatch</Text>
+                  <Text selectable style={{ color: '#ffb3b3', marginTop: 12 }}>{msg}</Text>
+                </ScrollView>
+              </View>
+            );
+          }
+
+          class Boundary extends React.Component {
+            state = { e: null };
+            static getDerivedStateFromError(e) { return { e }; }
+            render() {
+              if (this.state.e) return <ErrorScreen msg={String((this.state.e && this.state.e.stack) || this.state.e)} />;
+              return this.props.children;
+            }
+          }
+
+          let Main = null;
+          let loadErr = null;
+          let notify = null;
+          try { Main = require('./MainApp').default; } catch (e) { loadErr = e; }
+          if (global.ErrorUtils) {
+            global.ErrorUtils.setGlobalHandler((e) => {
+              const m = String((e && e.stack) || e);
+              if (notify) notify(m); else loadErr = loadErr || e;
+            });
+          }
+
+          export default function App() {
+            const [m, setM] = React.useState(null);
+            notify = setM;
+            if (loadErr) return <ErrorScreen msg={String((loadErr && loadErr.stack) || loadErr)} />;
+            if (m) return <ErrorScreen msg={m} />;
+            return <Boundary><Main /></Boundary>;
+          }
+          EOF
+          node -e 'const fs=require("fs");const f=JSON.parse(fs.readFileSync("app.json","utf8"));f.expo.newArchEnabled=false;fs.writeFileSync("app.json",JSON.stringify(f,null,2));'
       - name: Install dependencies
         run: |
           npm install
