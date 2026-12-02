@@ -72,6 +72,10 @@ jobs:
           npx expo install --fix
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Install NDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.1.12297006"
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
